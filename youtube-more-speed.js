@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         YouTube More Speeds (Top Outside Player)
+// @name         YouTube More Speeds
 // @namespace    https://github.com/nguyenhuyenag
-// @version      1.1
-// @description  Adds playback speed buttons between search bar and video player (aligned with player).
+// @version      1.3
+// @description  Adds playback speed buttons at the top, aligned with video player.
 // @author       nguyenhuyenag
 // @match        *://*.youtube.com/*
 // @icon         https://www.youtube.com/s/desktop/3748dff5/img/favicon_48.png
@@ -18,7 +18,7 @@
     const textColor = "#FFF";
     const bgNormal = "#0d6efd";
     const bgActive = "#198754";
-    const speeds = [0.5, 1, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 2];
+    const speeds = [0.5, 0.8, 1, 1.2, 1.25, 1.3, 1.35, 1.4, 1.5, 2, 3, 5];
 
     let activeBtn, defaultBtn;
 
@@ -79,6 +79,7 @@
         const wrap = document.createElement("div");
         wrap.id = "more-speeds";
 
+        // Đã thêm z-index cực cao và position relative/absolute để không bị đè
         wrap.style.cssText = `
             display: flex;
             flex-wrap: wrap;
@@ -94,6 +95,9 @@
 
             width: fit-content;
             max-width: 100%;
+
+            position: relative;
+            z-index: 9999; /* Đảm bảo luôn nằm trên */
         `;
 
         speeds.forEach(s => wrap.appendChild(createBtn(s)));
@@ -101,10 +105,19 @@
         // Canh thẳng hàng tuyệt đối với player
         const playerLeft = playerOuter.getBoundingClientRect().left;
         const parentLeft = playerOuter.parentElement.getBoundingClientRect().left;
-        wrap.style.marginLeft = `${playerLeft - parentLeft}px`;
+        
+        // Tránh trường hợp marginLeft bị âm gây tràn ra ngoài
+        const calculatedMargin = Math.max(0, playerLeft - parentLeft);
+        wrap.style.marginLeft = `${calculatedMargin}px`;
 
-        // Chèn TRƯỚC khung phát → tạo khoảng trống thật
+        // Chèn TRƯỚC khung phát
         playerOuter.parentNode.insertBefore(wrap, playerOuter);
+
+        // Đảm bảo nó luôn nằm trên cùng trong container
+        const parent = playerOuter.parentElement;
+        if (parent.firstChild !== wrap) {
+            parent.insertBefore(wrap, parent.firstChild);
+        }
 
         document.addEventListener("loadedmetadata", () => defaultBtn?.click(), true);
         window.addEventListener("popstate", () => defaultBtn?.click());
